@@ -1,0 +1,68 @@
+name: Build Mini FFmpeg
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-20.04
+
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install -y build-essential git yasm nasm pkg-config
+
+      - name: Clone FFmpeg
+        run: |
+          git clone https://git.ffmpeg.org/ffmpeg.git
+          cd ffmpeg
+          git checkout n6.1
+
+      - name: Configure
+        run: |
+          cd ffmpeg
+          ./configure \
+          --disable-everything \
+          --disable-autodetect \
+          --enable-ffmpeg \
+          --enable-ffprobe \
+          --enable-small \
+          --disable-doc \
+          --disable-debug \
+          --disable-network \
+          --enable-protocol=file \
+          --enable-demuxer=mov \
+          --enable-demuxer=matroska \
+          --enable-muxer=matroska \
+          --enable-muxer=mov \
+          --enable-muxer=mp4 \
+          --enable-decoder=h264 \
+          --enable-decoder=vp9 \
+          --enable-decoder=av1 \
+          --enable-decoder=opus \
+          --enable-decoder=aac \
+          --enable-encoder=aac \
+          --enable-parser=h264 \
+          --enable-parser=vp9 \
+          --enable-parser=av1 \
+          --enable-parser=aac
+
+      - name: Build
+        run: |
+          cd ffmpeg
+          make -j$(nproc)
+          strip ffmpeg
+          strip ffprobe
+
+      - name: Create mini folder
+        run: |
+          mkdir mini-ffmpeg
+          cp ffmpeg/ffmpeg mini-ffmpeg/
+          cp ffmpeg/ffprobe mini-ffmpeg/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-ffmpeg-linux
+          path: mini-ffmpeg
